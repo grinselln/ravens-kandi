@@ -31,8 +31,36 @@
       }
     }
 
+    &.active {
+      background: linear-gradient(90deg, #2A1627 0%, #20142A 25%, #20142A 75%, #2A1627 100%);
+      border-left: 3px solid rgba(150, 44, 46, 0.75);
+      border-right: 3px solid rgba(150, 44, 46, 0.75);
+      border-radius: 0px !important;
+
+      @include bp-lg {
+        background: linear-gradient(90deg, #2A1627 25%, #20142A 50%, #17122A 80%);
+        border-left-width: 7px;
+        border-right: unset;
+      }
+
+      svg:first-of-type path {
+        fill: var(--color-accent)
+      }
+    }
+
+    svg.icon-chevron {
+      width: 10px;
+      height: auto;
+      margin-left: .75rem;
+
+      path {
+        fill: var(--color-text-light) !important;
+      }
+    }
+
     svg path {
       fill: var(--color-admin-light)
     }
   }
+  
 }

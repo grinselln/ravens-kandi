@@ -89,6 +89,60 @@
     }
   }
 
+  &.has-icon {
+    width: unset;
+    //background-color: gray;
+
+    button {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      width: 100%;
+      padding: .6rem .8rem;
+      font-size: .8rem;
+      letter-spacing: 7%;
+      font-family: var(--font-heading);
+      font-weight: 300;
+      color: var(--color-text-light);
+      border-left: 3px solid transparent;
+      border-right: 3px solid transparent;
+
+      @include bp-lg {
+        font-size: 1rem;
+        padding: .85rem 1.3rem;
+        border-left: 7px solid transparent;
+        border-right: unset;
+      }
+
+      span {
+        display: flex;
+        flex-wrap: nowrap;
+      }
+
+      svg {
+        width: 15px;
+        height: 15px;
+        margin-right: .5rem;
+
+        path {
+          fill: var(--color-text-light);
+        }
+
+        &.field-icon {
+          width: 10px;
+          height: auto;
+          margin-left: .75rem;
+        }
+
+        @include bp-lg {
+          margin-right: .7rem;
+          width: 18px;
+          height: 18px;
+        }
+      }
+    }
+  }
+
   .input-wrapper {
     width: 100%;
 

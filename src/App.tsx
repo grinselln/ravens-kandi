@@ -39,6 +39,9 @@ function App() {
       window.removeEventListener("modal:close", handleClose);
     };
   }, []);
+
+  type Mode = "todo" | "minimum" | "needed";
+  const todo = (mode: Mode) => <AdminToDo key={mode} mode={mode} />;
   
   return (
     <Routes>
@@ -58,12 +61,18 @@ function App() {
           <Route path="/admin/photos" element={<AdminPhotos />} />
         </Route>
         <Route element={<RequireRole />}>
-          <Route path="/admin/todo" element={<AdminToDo />} />
+          <Route path="/admin/inventory/todo" element={todo("todo")} />
         </Route>
 
         {/*admin*/}
         <Route element={<RequireRole admin />}>
           <Route path="/admin/inventory" element={<AdminInventory />} />
+        </Route>
+        <Route element={<RequireRole admin />}>
+          <Route path="/admin/inventory/minimum" element={todo("minimum")} />
+        </Route>
+        <Route element={<RequireRole admin />}>
+          <Route path="/admin/inventory/needed" element={todo("needed")} />
         </Route>
         <Route element={<RequireRole admin />}>
           <Route path="/admin/categories" element={<AdminCategories />} />

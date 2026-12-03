@@ -153,8 +153,14 @@
       flex-direction: column;
     }
 
+    &.open {
+      .sub-links {
+      
+      }
+    }
+
     li {
-      a {
+      a, button {
         display: flex;
         align-items: center;
         padding: .6rem .8rem;
@@ -191,6 +197,10 @@
           svg path {
             fill: var(--color-accent)
           }
+
+          svg.chevron path {
+            fill: var(--color-text-light);
+          }
         }
 
         @media (hover: hover) {
@@ -226,6 +236,19 @@
         span {
           letter-spacing: 7%;
           align-items: center;
+        }
+      }
+    }
+
+    &.sub-links {
+      margin-top: 0px;
+
+      li {
+        background-color: gray;
+        margin-left: 1rem;
+        
+        a {
+          font-size: .8rem;
         }
       }
     }

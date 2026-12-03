@@ -17,6 +17,10 @@ $bpXXXL: 120rem; // ultra-wide
   @media (min-width: #{$bpMD}) { @content; }
 }
 
+@mixin bp-mobile {
+  @media (max-width: #{bpMD}) { @content; }
+}
+
 @mixin bp-lg {
   @media (min-width: #{$bpLG}) { @content; }
 }
