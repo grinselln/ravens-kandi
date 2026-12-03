@@ -74,6 +74,41 @@
       margin-top: 0px;
       padding: 0px;
     }
+
+    &.grid-cell {
+      width: 100%;
+
+      &.priority, &.priority span {
+        color: var(--color-admin-bg);
+      }
+
+      .count {
+        font-size: 1rem;
+        margin: 0px;
+
+        &+ button {
+          top: .5rem;
+          left: .5rem;
+          height: 21px;
+          width: 21px;
+          top: 50%;
+          transform: translateY(-50%);
+
+          svg {
+            height: 15px;
+            width: 15px;
+          }
+        }
+
+        svg {
+          height: 1.5rem;
+        }
+
+        span {
+          width: 50px;
+        }
+      }
+    }
   }
 }
 

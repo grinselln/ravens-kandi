@@ -58,12 +58,18 @@ function App() {
           <Route path="/admin/photos" element={<AdminPhotos />} />
         </Route>
         <Route element={<RequireRole />}>
-          <Route path="/admin/todo" element={<AdminToDo />} />
+          <Route path="/admin/inventory/todo" element={<AdminToDo />} />
         </Route>
 
         {/*admin*/}
         <Route element={<RequireRole admin />}>
           <Route path="/admin/inventory" element={<AdminInventory />} />
+        </Route>
+        <Route element={<RequireRole admin />}>
+          <Route path="/admin/inventory/minimum" element={<AdminToDo />} />
+        </Route>
+        <Route element={<RequireRole admin />}>
+          <Route path="/admin/inventory/needed" element={<AdminToDo />} />
         </Route>
         <Route element={<RequireRole admin />}>
           <Route path="/admin/categories" element={<AdminCategories />} />

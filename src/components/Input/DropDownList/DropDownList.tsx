@@ -1,8 +1,9 @@
 import { IDropDownOption } from '@/interfaces/IRecords';
 import styles from './DropDownList.module.scss';
 import clsx from 'clsx';
-import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useState } from 'react';
+import { formatClsxClassString } from '@/helpers/dataManipulation';
+import DropDownListPortal from './DropDownListPortal';
 
 interface IDropDownList<T> {
   isSmall?: boolean;
@@ -22,7 +23,9 @@ interface IDropDownList<T> {
   placeholder?: string;
   isInverseLight?: boolean;
   isMedium?: boolean;
-  onPositionChange: (value: boolean) => void
+  onPositionChange: (value: boolean) => void;
+  classes?: string[];
+  usePortal: boolean;
 }
 
 interface IPosition {
@@ -33,7 +36,8 @@ interface IPosition {
   isDisplayUp: boolean, 
 }
 
-const DropDownList = <T,>({ listRef, onPositionChange, isSmall, isMedium, isInverse, isInverseLight, isOpen, activeIndex, setActiveIndex, value, options, handleTriggerClick, setValue, triggerRef, onAddNew, searchText, allowRemoval, placeholder }: IDropDownList<T>) => {
+const DropDownList = <T,>({ listRef, onPositionChange, isSmall, isMedium, isInverse, isInverseLight, isOpen, activeIndex, setActiveIndex, value, options, 
+  handleTriggerClick, setValue, triggerRef, onAddNew, searchText, allowRemoval, placeholder, classes, usePortal }: IDropDownList<T>) => {
   const [position, setPosition] = useState<IPosition | null>(null);
 
   const calculatePosition = useCallback((): IPosition | null => {
@@ -54,7 +58,7 @@ const DropDownList = <T,>({ listRef, onPositionChange, isSmall, isMedium, isInve
   }, [triggerRef, listRef]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !usePortal) return;
 
     const reposition = () => {
       const calculated = calculatePosition();
@@ -75,109 +79,118 @@ const DropDownList = <T,>({ listRef, onPositionChange, isSmall, isMedium, isInve
       window.removeEventListener('scroll', reposition, true);
       resizeObserver?.disconnect();
     };
-  }, [isOpen, calculatePosition, triggerRef]);
+  }, [isOpen, calculatePosition, usePortal, triggerRef]);
 
   useEffect(() => {
-    if (position) {
+    if (position && usePortal) {
       onPositionChange?.(position.isDisplayUp);
     }
-  }, [position, onPositionChange]);
+  }, [position, onPositionChange, usePortal]);
 
   useEffect(() => {
   if (!isOpen) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- resetting position/measurement state on close, not deriving render output
     setPosition(null);
-    onPositionChange?.(false);
+
+    if(usePortal) {
+      onPositionChange?.(false);
+    }
   }
-}, [isOpen, onPositionChange]);
+}, [isOpen, onPositionChange, usePortal]);
 
   if(!isOpen) return null;
 
-  return createPortal(
-    <ul role="listbox" className={`
-      ${styles['dropdown-list']}
-      ${isSmall ? ` ${styles.small}` : ""}
-      ${isMedium ? ` ${styles.medium}` : ""}
-      ${isInverse ? ` ${styles.inverse}` : ""}
-      ${isInverseLight ? ` ${styles['inverse-light']}` : ""}
-      ${position?.isDisplayUp ? ` ${styles['display-up']}` : ""}
-      `} 
-      onMouseLeave={() => setActiveIndex(-1)}
-      style={
-        position
-          ? { top: position.top, left: position.left, width: position.width }
-          : { visibility: 'hidden', top: 0, left: 0 }
-      }
-      ref={listRef}
-    >
-      {allowRemoval && (
-        <li
-          id={`listboxOption_null`}
-          role="option"
-          className={(value === null || value === undefined)
-            ? styles.selected
-            : activeIndex === 0
-            ? styles.active
-            : ""}
-          onClick={(e) => {
-            handleTriggerClick(e);
-            setValue(null);
-            triggerRef.current?.focus();
-          }}
-          onMouseEnter={() => {
-            setActiveIndex(0)
-          }}
-        >
-          {placeholder}
-        </li>
-      )}
-      {options.map((option, idx: number) => {
-        const index = allowRemoval ? idx + 1 : idx;
+  return (
+    <DropDownListPortal usePortal={usePortal}>
+      <ul role="listbox" className={
+        clsx(
+          styles['dropdown-list'],
+          isSmall ? ` ${styles.small}` : [],
+          isMedium ? ` ${styles.medium}` : [],
+          isInverse ? ` ${styles.inverse}` : [],
+          isInverseLight ? ` ${styles['inverse-light']}` : [],
+          position?.isDisplayUp ? ` ${styles['display-up']}` : [],
+          formatClsxClassString(classes, styles)
+        )}
 
-        return (
-        <li
-          id={`listboxOption_${option.value}`}
-          key={`${option.value}`}
-          role="option"
-          aria-selected={option.value === value}
-          className={option.value === value 
-            ? styles.selected
-            : activeIndex === index
-            ? styles.active
-            : ""}
-          onClick={(e) => {
-            handleTriggerClick(e);
-            setValue(option);
-            triggerRef.current?.focus();
-          }}
-          onMouseEnter={() => {
-            setActiveIndex(index)
-          }}
-        >
-          {option.label}
-        </li>
-      )})}
-      {options.length === 0 && onAddNew && (
-        <li
-          id={`listboxOption_-1`}
-          role="option"
-          className={clsx(
-            activeIndex === 0 && styles.active
-          )}
-          onClick={(e) => {
-            handleTriggerClick(e);
-            onAddNew({value: (Math.floor(Math.random() * 1000) + 1) * -1, label: searchText ?? ""});
-            triggerRef.current?.focus();
-          }}
-          onMouseEnter={() => {
-            setActiveIndex(0)
-          }}
-        >
-          {`Add ${searchText} as a subcategory`}
-        </li>
-      )}
-    </ul>,
-    document.body
+        onMouseLeave={() => setActiveIndex(-1)}
+        style={
+          usePortal 
+          ? position
+            ? { top: position.top, left: position.left, width: position.width }
+            : { visibility: 'hidden', top: 0, left: 0 }
+          : {}
+        }
+        ref={listRef}
+      >
+        {allowRemoval && (
+          <li
+            id={`listboxOption_null`}
+            role="option"
+            className={(value === null || value === undefined)
+              ? styles.selected
+              : activeIndex === 0
+              ? styles.active
+              : ""}
+            onClick={(e) => {
+              handleTriggerClick(e);
+              setValue(null);
+              triggerRef.current?.focus();
+            }}
+            onMouseEnter={() => {
+              setActiveIndex(0)
+            }}
+          >
+            {placeholder}
+          </li>
+        )}
+        {options.map((option, idx: number) => {
+          const index = allowRemoval ? idx + 1 : idx;
+
+          return (
+          <li
+            id={`listboxOption_${option.value}`}
+            key={`${option.value}`}
+            role="option"
+            aria-selected={option.value === value}
+            className={option.value === value 
+              ? styles.selected
+              : activeIndex === index
+              ? styles.active
+              : ""}
+            onClick={(e) => {
+              handleTriggerClick(e);
+              setValue(option);
+              triggerRef.current?.focus();
+            }}
+            onMouseEnter={() => {
+              setActiveIndex(index)
+            }}
+          >
+            {option.label}
+          </li>
+        )})}
+        {options.length === 0 && onAddNew && (
+          <li
+            id={`listboxOption_-1`}
+            role="option"
+            className={clsx(
+              activeIndex === 0 && styles.active
+            )}
+            onClick={(e) => {
+              handleTriggerClick(e);
+              onAddNew({value: (Math.floor(Math.random() * 1000) + 1) * -1, label: searchText ?? ""});
+              triggerRef.current?.focus();
+            }}
+            onMouseEnter={() => {
+              setActiveIndex(0)
+            }}
+          >
+            {`Add ${searchText} as a subcategory`}
+          </li>
+        )}
+      </ul>
+    </DropDownListPortal>
   )
 };
 

@@ -24,10 +24,12 @@ export function useWindowWidth() {
     const isXXL = width >= convertRemToPixels(breakpoints.bpXXL);
 
     const isMobile = isXS || isSM;
+    const isTablet = isMobile || isMD;
     const isMaxSmallDesktop = isMobile || isMD || isLG;
 
     return {
       isMobile,
+      isTablet,
       isMaxSmallDesktop,
       isXS,
       isSM,

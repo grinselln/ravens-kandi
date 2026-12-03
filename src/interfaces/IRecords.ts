@@ -1,3 +1,4 @@
+import { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { IPhotoQuantities } from "./IPhotos";
 
 export type SortOption = "" | "alpha" | "viewsA" | "viewsD";
@@ -5,6 +6,7 @@ export type SortOption = "" | "alpha" | "viewsA" | "viewsD";
 export interface IDropDownOption<T> {
   label: string;
   value: T;
+  icon?: IconDefinition;
 }
 
 export interface IAddedBulkRecord {

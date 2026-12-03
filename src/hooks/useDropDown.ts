@@ -5,9 +5,10 @@ interface IUseDropDown<T> {
   options: IDropDownOption<T>[];
   value: number | string | null | undefined;
   setValue: (value: IDropDownOption<T> | null) => void;
+  preventClickClose?: boolean;
 }
 
-export const useDropDown = <T,>({options, value, setValue}: IUseDropDown<T>) => {
+export const useDropDown = <T,>({options, value, setValue, preventClickClose = false}: IUseDropDown<T>) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [activeIndex, setActiveIndex] = useState<number>(-1);
 
@@ -87,7 +88,7 @@ export const useDropDown = <T,>({options, value, setValue}: IUseDropDown<T>) => 
   const onInputFocus = () => onOpenDropdown();
 
   useEffect(() => {
-    if(isOpen) {
+    if(isOpen && !preventClickClose) {
       const handleDropDownMouseDown = (e: MouseEvent) => {
         if (
           wrapperRef.current && !wrapperRef.current.contains(e.target as Node) &&
@@ -103,7 +104,7 @@ export const useDropDown = <T,>({options, value, setValue}: IUseDropDown<T>) => 
         document.removeEventListener('mousedown', handleDropDownMouseDown);
       }
     }
-  }, [isOpen]);
+  }, [isOpen, preventClickClose]);
 
   return {
     isOpen,
