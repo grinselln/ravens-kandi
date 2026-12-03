@@ -76,36 +76,36 @@
     }
 
     &.grid-cell {
-      width: 100%;
+      width: unset;
 
-      &.priority, &.priority span {
+      &.priority {
         color: var(--color-admin-bg);
       }
 
       .count {
-        font-size: 1rem;
         margin: 0px;
+        font-size: .9rem;
 
         &+ button {
           top: .5rem;
-          left: .5rem;
+          left: -1.85rem;
           height: 21px;
           width: 21px;
           top: 50%;
           transform: translateY(-50%);
 
           svg {
-            height: 15px;
+            height: 14px;
             width: 15px;
           }
         }
 
         svg {
-          height: 1.5rem;
+          height: 1.4rem;
         }
 
         span {
-          width: 50px;
+          width: 35px;
         }
       }
     }

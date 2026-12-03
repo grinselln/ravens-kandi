@@ -25,7 +25,7 @@ interface IDropDownList<T> {
   isMedium?: boolean;
   onPositionChange: (value: boolean) => void;
   classes?: string[];
-  usePortal: boolean;
+  usePortal?: boolean;
 }
 
 interface IPosition {
@@ -37,7 +37,7 @@ interface IPosition {
 }
 
 const DropDownList = <T,>({ listRef, onPositionChange, isSmall, isMedium, isInverse, isInverseLight, isOpen, activeIndex, setActiveIndex, value, options, 
-  handleTriggerClick, setValue, triggerRef, onAddNew, searchText, allowRemoval, placeholder, classes, usePortal }: IDropDownList<T>) => {
+  handleTriggerClick, setValue, triggerRef, onAddNew, searchText, allowRemoval, placeholder, classes, usePortal = true }: IDropDownList<T>) => {
   const [position, setPosition] = useState<IPosition | null>(null);
 
   const calculatePosition = useCallback((): IPosition | null => {

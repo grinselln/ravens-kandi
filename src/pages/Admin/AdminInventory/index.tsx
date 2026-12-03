@@ -145,7 +145,7 @@ const AdminInventory = () => {
             {
               id: item.id,
               data: {
-                ...item.changes
+                ...item.changes,
               }
             }
           );
@@ -194,8 +194,14 @@ const AdminInventory = () => {
           return prev.filter(record => record.id !== photo.id);
         }
 
+        const inventory = (updatedChanges?.created_count ?? photo.created_count) 
+        - (updatedChanges?.given_count ?? photo.given_count) 
+        - (updatedChanges?.hidden_count ?? photo.hidden_count) 
+        - (updatedChanges?.taken_count ?? photo.taken_count) 
+        - (updatedChanges?.discard_count ?? photo.discard_count);
+
         return prev.map(record =>
-          record.id === photo.id ? { ...record, changes: updatedChanges } : record
+          record.id === photo.id ? { ...record, changes: {...updatedChanges, current_count: inventory} } : record
         );
       }
 
@@ -216,7 +222,7 @@ const AdminInventory = () => {
     const sortDirection = tempDirection ? tempDirection : columnSort?.direction;
 
     const direction: "asc" | "desc" | null =
-      columnSort?.key === key && sortDirection === "asc" 
+      windowBreakPoints.isMaxSmallDesktop ? sortDirection ?? null : columnSort?.key === key && sortDirection === "asc" 
         ? "desc" 
         : columnSort?.key === key && sortDirection === "desc"
           ? null
@@ -277,6 +283,20 @@ const AdminInventory = () => {
       const filterAllNotRetired = !showRetiredOnly && !showMarkedOnly && !photo.is_retired;
 
       return filterOnlyRetired || filterOnlyMarked || filterRetiredMark || filterAllNotRetired
+    }).map(photo => {
+      const existing = editedRecords.find(record => record.id === photo.id);
+      const existingChanges = existing ? existing.changes : null;
+
+      const inventory = (existingChanges?.created_count ?? photo.created_count) 
+      - (existingChanges?.given_count ?? photo.given_count) 
+      - (existingChanges?.hidden_count ?? photo.hidden_count) 
+      - (existingChanges?.taken_count ?? photo.taken_count) 
+      - (existingChanges?.discard_count ?? photo.discard_count);
+
+      return ({
+        ...photo,
+        current_count: inventory,
+      })
     });
 
     if (!sortedIds) return tmpFilteredPhotos;
@@ -285,7 +305,7 @@ const AdminInventory = () => {
     return sortedIds
       .map(id => photoMap.get(id))
       .filter((photo): photo is IAdminFilterPhoto => photo !== undefined);
-  }, [filteredPhotos, sortedIds, showMarkedOnly, showRetiredOnly]);
+  }, [filteredPhotos, sortedIds, showMarkedOnly, showRetiredOnly, editedRecords]);
   
   return (
     <LayoutAdmin>

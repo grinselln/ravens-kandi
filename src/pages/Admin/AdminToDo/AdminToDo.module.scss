@@ -71,7 +71,7 @@
       "details";
 
     &.priority-card {
-      background-color: var(--color-admin-light-muted);
+      background-color: var(--color-admin-light-mid);
 
       span {
         color: var(--color-admin-bg);
@@ -83,19 +83,20 @@
       width: 100%;
       height: auto;
       aspect-ratio: 1/1;
-
-      .photo-display {
-        .total {
-          border-radius: 0px;
-        }
-      }
     }
 
     .inventory-details {
-      padding: .5rem 0rem;
+      padding: .5rem .5rem;
+
+      @include bp-sm {
+        padding: .5rem;
+      }
 
       .inventory-count {
         width: 100%;
+        flex-direction: row;
+        justify-content: space-between;
+        font-size: .9rem;
       }
     }
   }
@@ -112,7 +113,7 @@
     flex-direction: column;
 
     &.stock {
-      .total {
+      .total, .minimum {
         display: block;
       }
     }
@@ -156,26 +157,24 @@
       }
     }
 
-    .total {
+    .badge {
       display: none;
       position: absolute;
-      top: 0px;
-      left: 0px;
+      top: 3px;
       background-color: var(--color-admin-light);
       color: var(--color-text);
       border: 1px solid var(--color-admin-mid);
-      border-top: none;
-      border-left: none;
+      border-radius: 3px;
       padding: 0.5rem 0.75rem;
       font-size: 0.7rem;
-      border-radius: 3px 0px 3px 0px;
+      
 
-      &.total-admin {
-        right: 0px;
-        top: unset;
-        bottom: 0px;
-        text-align: center;
-        border: none;
+      &.total {
+        left: 3px;
+      }
+
+      &.minimum {
+        right: 3px;
       }
     
       &:global(.confirm) {
@@ -198,12 +197,13 @@
     justify-content: space-between;
     font-size: .9rem;
     font-weight: 500;
-    padding: .35rem .5rem;
+    padding: .5rem;
     border-bottom: 1px solid var(--color-admin-muted);
 
     &.priority {
-      background-color: var(--color-admin-light-muted);
+      background-color: var(--color-admin-light-mid);
       color: var(--color-admin-bg);
+      border-bottom-color: transparent;
     }
 
     span {

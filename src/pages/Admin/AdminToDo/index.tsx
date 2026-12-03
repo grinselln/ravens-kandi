@@ -20,6 +20,7 @@ import { IDropDownOption, ITableSort } from "@/interfaces/IRecords";
 import CellQuantity from "@/components/Table/CellQuantity/CellQuantity";
 import ActionButton from "@/components/Admin/Rows/ActionElements/ActionButton/ActionButton";
 import { useAuth } from "@/components/Admin/Providers/AuthContext";
+import { useWindowWidth } from "@/hooks/useWindowWidth";
 
 const INITIAL_SORT_TODO: ITableSort<keyof IPhotoQuantities> = { key: "needed_count", direction: "desc" };
 const INITIAL_SORT_NEEDED: ITableSort<keyof IPhotoQuantities> = { key: "current_count", direction: "asc" }; 
@@ -31,17 +32,22 @@ const PAGE_TYPES = {
   TO_DO: "todo"
 }
 
-const AdminToDo = () => {
-  const currentPage = window.location.pathname.replace("/admin/inventory", "").replace("/", "");
+interface IAdminToDo {
+  mode: string;
+}
+
+const AdminToDo = (props: IAdminToDo) => {
+  const { mode } = props;
   const queryClient = useQueryClient();
   const { isAdmin } = useAuth();
+  const { windowBreakPoints } = useWindowWidth();
   
   const [showPriorityOnly, setShowPriorityOnly] = useState<boolean>(false);
   const [selectedCategoryFilters, setSelectedCategoryFilters] = useState<ICategoryFilterCollection>({});
   const [columnSort, setColumnSort] = useState<ITableSort<keyof IPhotoQuantities>>(
-    currentPage === PAGE_TYPES.MINIMUM
+    mode === PAGE_TYPES.MINIMUM
       ? INITIAL_SORT_MINIMUM
-      : currentPage === PAGE_TYPES.NEEDED
+      : mode === PAGE_TYPES.NEEDED
       ? INITIAL_SORT_NEEDED
       : INITIAL_SORT_TODO
   );
@@ -154,6 +160,7 @@ const AdminToDo = () => {
       }
 
       const userQuantityData = {
+        current_count: updates.data.current_count,
         created_count: updates.data.created_count,
         needed_count: updates.data.needed_count,
         minimum_count: updates.data.minimum_count,
@@ -187,7 +194,7 @@ const AdminToDo = () => {
                   created_count: photoRecord.created_count + tmpCreated,
                   is_needed_priority: tmpCreated === photoRecord.needed_count ? 0 : 1
                 }
-                : {}),
+                : {})
             },
           });
 
@@ -235,8 +242,14 @@ const AdminToDo = () => {
           return prev.filter(record => record.id !== photo.id);
         }
 
+        const inventory = (updatedChanges?.created_count ?? photo.created_count) 
+        - (updatedChanges?.given_count ?? photo.given_count) 
+        - (updatedChanges?.hidden_count ?? photo.hidden_count) 
+        - (updatedChanges?.taken_count ?? photo.taken_count) 
+        - (updatedChanges?.discard_count ?? photo.discard_count);
+
         return prev.map(record =>
-          record.id === photo.id ? { ...record, changes: updatedChanges } : record
+          record.id === photo.id ? { ...record, changes: {...updatedChanges, current_count: inventory} } : record
         );
       }
 
@@ -311,7 +324,7 @@ const AdminToDo = () => {
     }).filter(photo => { 
       return (!photo.is_retired
         && (isAdmin && inventoryThreshold ? photo.current_count <= inventoryThreshold.value : true)
-        && (currentPage === PAGE_TYPES.TO_DO ? photo.needed_count !== 0 : true)
+        && (mode === PAGE_TYPES.TO_DO ? photo.needed_count !== 0 : true)
         && (!showPriorityOnly || (showPriorityOnly && photo.is_needed_priority))
       )} 
       );
@@ -322,7 +335,7 @@ const AdminToDo = () => {
     return sortedIds
       .map(id => photoMap.get(id))
       .filter((photo): photo is IAdminFilterPhoto => photo !== undefined);
-  }, [filteredPhotos, sortedIds, inventoryThreshold, editedRecords, showPriorityOnly, isAdmin, currentPage]);
+  }, [filteredPhotos, sortedIds, inventoryThreshold, editedRecords, showPriorityOnly, isAdmin, mode]);
 
   const isEditing = useMemo(() => {
     return isEditingNeeded || isEditingMade || isEditingMinimum;
@@ -330,26 +343,26 @@ const AdminToDo = () => {
 
   useEffect(() => {
     if(photos && sortedIds === null) {
-      const sort = currentPage === PAGE_TYPES.MINIMUM
+      const sort = mode === PAGE_TYPES.MINIMUM
       ? INITIAL_SORT_MINIMUM
-      : currentPage === PAGE_TYPES.NEEDED
+      : mode === PAGE_TYPES.NEEDED
       ? INITIAL_SORT_NEEDED
       : INITIAL_SORT_TODO;
 
       onSortColumn(sort.key, sort.direction);
     }
-  }, [photos, sortedIds, onSortColumn, currentPage]);
+  }, [photos, sortedIds, onSortColumn, mode]);
 
   return (
     <LayoutAdmin>
       <DashboardHeader title={
-        currentPage === PAGE_TYPES.MINIMUM
+        mode === PAGE_TYPES.MINIMUM
           ? "Minimum Thresholds"
-          : currentPage === PAGE_TYPES.NEEDED
+          : mode === PAGE_TYPES.NEEDED
             ? "Set Needed Counts"
             : "To Do"
       }>
-        {isAdmin && currentPage === PAGE_TYPES.NEEDED && (
+        {isAdmin && mode === PAGE_TYPES.NEEDED && (
           <>
           <div className={styles['threshold-field']}>
             <InputDropDown
@@ -365,7 +378,7 @@ const AdminToDo = () => {
           </div>
           </>
         )}
-        {currentPage !== PAGE_TYPES.MINIMUM && (
+        {mode !== PAGE_TYPES.MINIMUM && (
           <Button onClick={() => setShowPriorityOnly(!showPriorityOnly)} additionalClass={!showPriorityOnly ? ["outline-muted"] : []} isDisabled={false}>
             Priority Only
           </Button>
@@ -433,11 +446,11 @@ const AdminToDo = () => {
               </>
             ) : (
               <>
-                {isAdmin && currentPage !== PAGE_TYPES.TO_DO && (
+                {isAdmin && mode !== PAGE_TYPES.TO_DO && (
                   <Button
                     additionalClass={["icon"]}
                     onClick={() => {
-                      if(currentPage === PAGE_TYPES.MINIMUM) {
+                      if(mode === PAGE_TYPES.MINIMUM) {
                         setIsEditingMinimum(true);
                       } else {
                         setIsEditingNeeded(true)
@@ -448,7 +461,7 @@ const AdminToDo = () => {
                     <FontAwesomeIcon icon={faEdit} /> Edit
                   </Button>
                 )}
-                {currentPage === PAGE_TYPES.TO_DO && (
+                {mode === PAGE_TYPES.TO_DO && (
                   <Button
                     additionalClass={["icon"]}
                     onClick={() => setIsEditingMade(true)}
@@ -469,26 +482,32 @@ const AdminToDo = () => {
               const existingChanges = existing ? existing.changes : null;
               const isPriority = existingChanges?.['is_needed_priority'] !== undefined ? existingChanges['is_needed_priority'] : photo.is_needed_priority;
               const isSelected = selectedPhoto === photo.id;
-              const columnClasses = currentPage === PAGE_TYPES.TO_DO ? "col col-md-6 col-xxl-4 col-xxxl-3" : "col-6 col-sm-4 col-md-3 col-lg-4 col-xl-3 col-xxl-2";
+              const columnClasses = mode === PAGE_TYPES.TO_DO ? "col col-md-6 col-xxl-4 col-xxxl-3" : "col-6 col-xs-3 col-sm-4 col-md-3 col-lg-4 col-xl-3 col-xxl-2";
               
               return (
-                <div className={`${columnClasses} ${styles['photo-todo-wrapper']}${currentPage !== PAGE_TYPES.TO_DO ? ` ${styles.single}` : ""}${photo.is_needed_priority && currentPage !== PAGE_TYPES.TO_DO ? ` ${styles['priority-card']}` : ''}`} key={`photo_${photo.id}`}>
+                <div className={`${columnClasses} ${styles['photo-todo-wrapper']}${mode !== PAGE_TYPES.TO_DO ? ` ${styles.single}` : ""}${photo.is_needed_priority && mode !== PAGE_TYPES.TO_DO ? ` ${styles['priority-card']}` : ''}`} key={`photo_${photo.id}`}>
                   <div className={styles['photo-display-wrapper']}>
                     <div className={`${styles['photo-display']}${isSelected ? ` ${styles.view}`  : ''}${isAdmin ? ` ${styles.stock}` : ''}`} onClick={() => setSelectedPhoto(photo.id)}>
                       <img src={`${photo.url}`} />
-                      {currentPage !== PAGE_TYPES.MINIMUM && (
-                        <span className={`${styles.total} ${photo.needed_count !== 0 && existingChanges?.['tmp_created_count'] === photo.needed_count 
-                          ? "confirm"
-                          : isEditingMade && photo.needed_count !== 0
-                            ? styles["in-progress"]
-                            : ""}
-                          ${isAdmin && !isSelected ? ` ${styles['total-admin']}` : ""}
-                            `}>
-                          {!isSelected && isAdmin && `${(existingChanges?.['tmp_created_count'] ?? 0) + photo.current_count} current${photo.minimum_count > 0 && isAdmin ? ` | ${photo.minimum_count} minimum` : ""}`}
-                          {isSelected && (
-                            `${existingChanges?.['needed_count'] !== undefined ? existingChanges['needed_count'] : photo.needed_count} needed`
+                      {mode !== PAGE_TYPES.MINIMUM && (
+                        <>
+                          <span className={`${styles.badge} ${styles.total} ${photo.needed_count !== 0 && existingChanges?.['tmp_created_count'] === photo.needed_count 
+                            ? "confirm"
+                            : isEditingMade && photo.needed_count !== 0
+                              ? styles["in-progress"]
+                              : ""}
+                              `}>
+                            {!isSelected && isAdmin && `${(existingChanges?.['tmp_created_count'] ?? 0) + photo.current_count} in stock`}
+                            {isSelected && (
+                              `${existingChanges?.['needed_count'] !== undefined ? existingChanges['needed_count'] : photo.needed_count} needed`
+                            )}
+                          </span>
+                          {isAdmin && !isSelected && mode !== PAGE_TYPES.TO_DO && photo.minimum_count > 0 && (
+                            <span className={`${styles.badge} ${styles.minimum}`}>
+                              {`${photo.minimum_count} min.`}
+                            </span>
                           )}
-                        </span>
+                        </>
                       )}
                       {isSelected && (
                         <div className={styles['close-view']}>
@@ -514,9 +533,9 @@ const AdminToDo = () => {
                     />
                   </span>
                   <div className={styles['inventory-details']}>
-                    {(currentPage === PAGE_TYPES.NEEDED || currentPage === PAGE_TYPES.TO_DO) && (
+                    {(mode === PAGE_TYPES.NEEDED || mode === PAGE_TYPES.TO_DO) && (
                       <div className={styles['inventory-count']}>
-                        <span>Needed</span>
+                        <span>{windowBreakPoints.isXS ? "Need" : "Needed"}</span>
                         <CellQuantity
                           isEditing={isEditingNeeded}
                           classes={[
@@ -524,21 +543,22 @@ const AdminToDo = () => {
                             ((isEditingNeeded && existingChanges?.['needed_count'] !== undefined) || (existingChanges?.['tmp_created_count'] === photo.needed_count)) ? "confirm" : "",
                             "inverse",
                             isPriority ? "priority" : "",
-                            currentPage === PAGE_TYPES.NEEDED ? "grid-cell" : ""
+                            mode === PAGE_TYPES.NEEDED ? "grid-cell" : ""
                           ]}
                           originalQuantity={photo.needed_count}
                           quantity={existingChanges?.['needed_count'] !== undefined ? existingChanges['needed_count'] : photo.needed_count}
                           onQuantityChange={({value}) => onUpdateRecord(photo, value, "needed_count")}
-                          keepRevertButtonFormat={currentPage === PAGE_TYPES.TO_DO}
-                          keepXButtonFormat={currentPage !== PAGE_TYPES.TO_DO}
+                          keepRevertButtonFormat={mode === PAGE_TYPES.TO_DO}
+                          keepXButtonFormat={mode !== PAGE_TYPES.TO_DO}
                           hideRevert={isEditingMade}
                         />
                       </div>
                     )}
-                    {currentPage === PAGE_TYPES.TO_DO && (
+                    {mode === PAGE_TYPES.TO_DO && (
                       <div className={styles['inventory-count']}>
                         <span>Made</span>
                         <CellQuantity
+                          
                           isEditing={isEditingMade}
                           classes={['todo-quantity', photo.needed_count !== 0 && existingChanges?.['tmp_created_count'] === photo.needed_count 
                           ? "confirm"
@@ -566,9 +586,9 @@ const AdminToDo = () => {
                         />
                       </div>
                     )}
-                    {currentPage === PAGE_TYPES.MINIMUM && (
+                    {mode === PAGE_TYPES.MINIMUM && (
                       <div className={styles['inventory-count']}>
-                        <span>Minimum</span>
+                        <span>{windowBreakPoints.isMobile ? "Min." : "Minimum"}</span>
                         <CellQuantity
                           isEditing={isEditingMinimum}
                           classes={[
