@@ -36,6 +36,37 @@
       padding: .35rem .5rem;
     }
 
+    &.standard-list {
+      //background-color: purple;
+      position: relative;
+      margin-top: .5rem;
+
+      &.desktop-list {
+        width: unset;
+        max-height: unset;
+        margin-left: 2.5rem;
+        margin-right: 1rem;
+        border: none;
+        background-color: transparent;
+        font-size: .9rem;
+        border-radius: 0px;
+
+        @include bp-xl {
+          margin-left: 3.25rem;
+          margin-right: 2rem;
+        }
+
+        li {
+          padding: .5rem 1rem;
+          border-radius: 3px;
+
+          &.selected {
+            background-color: #211a39;;
+          }
+        }
+      }
+    }
+
     li {
       cursor: pointer;
       color: var(--color-admin-light);

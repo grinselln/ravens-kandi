@@ -1,6 +1,6 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import styles from './LayoutAdmin.module.scss'
-import { faArrowRightFromBracket, faBoxesStacked, faDiamond, faHouse, faImage, faListCheck, faTableCellsLarge, faTag } from '@fortawesome/free-solid-svg-icons';
+import { faArrowRightFromBracket, faBoxesStacked, faDiamond, faHouse, faImage, faTableCellsLarge, faTag } from '@fortawesome/free-solid-svg-icons';
 import { Link, useNavigate } from 'react-router-dom';
 import Modal from '../Modal/Modal';
 import Button from '../Input/Button/Button';
@@ -8,13 +8,14 @@ import { useDeleteConfirmation } from '../Admin/Providers/DeleteModalContext';
 import { useAuth } from '../Admin/Providers/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSessionStore } from '../Admin/Providers/SessionContext';
-
-const API_URL = import.meta.env.VITE_API_URL;
-const API_URL_ORIGIN = new URL(API_URL).origin;
-
 import { useEffect, useRef } from 'react';
 import { getMe, logout } from '@/api/auth';
 import ActionButton from '../Admin/Rows/ActionElements/ActionButton/ActionButton';
+import InputDropDown from '../Input/InputDropDown/InputDropDown';
+import { useWindowWidth } from '@/hooks/useWindowWidth';
+import { IDropDownOption } from '@/interfaces/IRecords';
+const API_URL = import.meta.env.VITE_API_URL;
+const API_URL_ORIGIN = new URL(API_URL).origin;
 
 interface ILayoutAdmin {
   children: React.ReactNode;
@@ -26,7 +27,8 @@ const LayoutAdmin = ({children}: ILayoutAdmin) => {
   const resolvedRef = useRef(false);
 
   const navigate = useNavigate();
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
+  const { windowBreakPoints } = useWindowWidth();
   const {isSessionExpired, dismissSessionExpired} = useSessionStore();
   const { user, isAdmin } = useAuth();
   const {recordType, warningMessage, onDismissWarningMessage, onConfirmWarning} = useDeleteConfirmation();
@@ -41,6 +43,30 @@ const LayoutAdmin = ({children}: ILayoutAdmin) => {
   }
 
   const currentPage = window.location.pathname.replace("/admin", "").replace("/", "");
+
+  const userInventoryPageOptions: IDropDownOption<string>[] = [{
+    label: 'To Do',
+    value: '/todo'
+  }];
+
+  const inventoryPageOptions: IDropDownOption<string>[] = isAdmin
+    ? [
+        {
+        label: 'Totals',
+        value: '/',
+        icon: faBoxesStacked
+      },
+      ...userInventoryPageOptions,
+      {
+        label: 'Set Minimum Inventory',
+        value: '/minimum'
+      },
+      {
+        label: 'Set Needed Inventory',
+        value: '/needed'
+      }
+    ]
+    : userInventoryPageOptions;
 
   const clearPoll = () => {
     if (pollRef.current) {
@@ -121,36 +147,41 @@ const LayoutAdmin = ({children}: ILayoutAdmin) => {
           <ul>
             <li>
               <Link to="/admin" className={currentPage === links.DASHBOARD ? styles.active : ""}>
-                <span><FontAwesomeIcon icon={faHouse} /> <span>Dashboard</span></span>
+                <FontAwesomeIcon icon={faHouse} /> <span>Dashboard</span>
               </Link>
             </li>
             <li>
               <Link to="/admin/photos" className={currentPage === links.PHOTOS ? styles.active : ""}>
-                <FontAwesomeIcon icon={faImage} /> Photos
+                <FontAwesomeIcon icon={faImage} /> <span>Photos</span>
               </Link>
             </li>
-            {isAdmin && (
-              <li>
-                <Link to="/admin/inventory" className={currentPage === links.INVENTORY ? styles.active : ""}>
-                  <FontAwesomeIcon icon={faBoxesStacked} /> Inventory
-                </Link>
-              </li>
-            )}
             <li>
-              <Link to="/admin/todo" className={currentPage === links.TODO ? styles.active : ""}>
-                <FontAwesomeIcon icon={faListCheck} /> To Do
-              </Link>
+              <InputDropDown
+                placeholder='Inventory'
+                permanentPlaceholder={true}
+                value={currentPage.replace("inventory", "")}
+                icon={faBoxesStacked}
+                isActive={currentPage.includes("inventory")}
+                setValue={(selectedPage) => {
+                  if(selectedPage === null) return;
+                  navigate(`/admin/inventory${selectedPage.value}`);
+                }}
+                options={inventoryPageOptions}
+                isDisabled={false}
+                usePortal={windowBreakPoints.isTablet}
+                listClasses={['desktop-list']}
+              />
             </li>
             {isAdmin && (
               <>
                 <li>
                   <Link to="/admin/types" className={currentPage === links.TYPES ? styles.active : ""}>
-                    <FontAwesomeIcon icon={faTag} /> Types
+                    <FontAwesomeIcon icon={faTag} /> <span>Types</span>
                   </Link>
                 </li>
                 <li>
                   <Link to="/admin/categories" className={currentPage === links.CATEGORIES ? styles.active : ""}>
-                    <FontAwesomeIcon icon={faTableCellsLarge} /> Categories
+                    <FontAwesomeIcon icon={faTableCellsLarge} /> <span>Categories</span>
                   </Link>
                 </li>
               </>

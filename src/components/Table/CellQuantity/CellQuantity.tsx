@@ -18,10 +18,11 @@ interface ICellQuantity {
   plusDisabled?: boolean;
   hideRevert?: boolean;
   keepRevertButtonFormat?: boolean;
+  keepXButtonFormat?: boolean;
 }
 
 const CellQuantity = (props: ICellQuantity) => {
-  const { classes, isEditing, originalQuantity, quantity, onQuantityChange, onRevertQuantity, minusDisabled, plusDisabled, hideRevert, keepRevertButtonFormat } = props;
+  const { classes, isEditing, originalQuantity, quantity, onQuantityChange, onRevertQuantity, minusDisabled, plusDisabled, hideRevert, keepRevertButtonFormat, keepXButtonFormat } = props;
   const { windowBreakPoints } = useWindowWidth();
 
   return (
@@ -58,7 +59,7 @@ const CellQuantity = (props: ICellQuantity) => {
             if (onRevertQuantity) onRevertQuantity();
           }} 
           isDisabled={false}>
-            {windowBreakPoints.isMobile && keepRevertButtonFormat !== true ? <FontAwesomeIcon icon={faClose} /> : "Revert"}
+            {((windowBreakPoints.isMobile && keepRevertButtonFormat !== true) || keepXButtonFormat ) ? <FontAwesomeIcon icon={faClose} /> : "Revert"}
         </Button>
       )}
     </div>
