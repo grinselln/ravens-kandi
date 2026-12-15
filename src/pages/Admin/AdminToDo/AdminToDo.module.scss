@@ -86,6 +86,7 @@
     }
 
     .inventory-details {
+      position: relative;
       padding: .5rem .5rem;
 
       @include bp-sm {
@@ -97,6 +98,17 @@
         flex-direction: row;
         justify-content: space-between;
         font-size: .9rem;
+
+        .checkbox {
+          position: absolute;
+          bottom: 100%;
+          left: 3px;
+          background-color: rgba(var(--color-primary-rgb), .65);
+          margin-bottom: .25rem;
+          padding-left: .25rem;
+          padding-right: .25rem;
+          border-radius: 5px;
+        }
       }
     }
   }
