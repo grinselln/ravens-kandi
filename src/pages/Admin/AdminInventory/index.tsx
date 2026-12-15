@@ -200,8 +200,10 @@ const AdminInventory = () => {
         - (updatedChanges?.taken_count ?? photo.taken_count) 
         - (updatedChanges?.discard_count ?? photo.discard_count);
 
-        return prev.map(record =>
-          record.id === photo.id ? { ...record, changes: {...updatedChanges, current_count: inventory} } : record
+        return prev.map(record => {
+          return (record.id === photo.id ? { ...record, changes: {...updatedChanges, current_count: inventory} } : record)
+        }
+          
         );
       }
 
@@ -209,9 +211,19 @@ const AdminInventory = () => {
         return prev;
       }
 
+      const newChanges = {
+        [property]: newValue
+      };
+
+      const inventory = (newChanges?.created_count ?? photo.created_count) 
+        - (newChanges?.given_count ?? photo.given_count) 
+        - (newChanges?.hidden_count ?? photo.hidden_count) 
+        - (newChanges?.taken_count ?? photo.taken_count) 
+        - (newChanges?.discard_count ?? photo.discard_count);
+
       return [
         ...prev,
-        { id: photo.id, status: "pending", changes: { [property]: newValue } }
+        { id: photo.id, status: "pending", changes: { ...newChanges, current_count: inventory } }
       ];
     });
   };
