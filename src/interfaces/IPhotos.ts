@@ -15,6 +15,7 @@ export interface IPhoto extends IPhotoQuantities {
 export interface IPhotoQuantities extends IPhotoQuantitiesUser {
   current_count: number;
   tmp_created_count: number;
+  keep_needed_min: number;
   given_count: number;
   hidden_count: number;
   marked_count: number;

@@ -21,6 +21,7 @@ import CellQuantity from "@/components/Table/CellQuantity/CellQuantity";
 import ActionButton from "@/components/Admin/Rows/ActionElements/ActionButton/ActionButton";
 import { useAuth } from "@/components/Admin/Providers/AuthContext";
 import { useWindowWidth } from "@/hooks/useWindowWidth";
+import InputCheckbox from "@/components/Input/InputCheckbox/InputCheckbox";
 
 const INITIAL_SORT_TODO: ITableSort<keyof IPhotoQuantities> = { key: "needed_count", direction: "desc" };
 const INITIAL_SORT_NEEDED: ITableSort<keyof IPhotoQuantities> = { key: "current_count", direction: "asc" }; 
@@ -43,6 +44,7 @@ const AdminToDo = (props: IAdminToDo) => {
   const { windowBreakPoints } = useWindowWidth();
   
   const [showPriorityOnly, setShowPriorityOnly] = useState<boolean>(false);
+  const [showNeedMismatchOnly, setShowNeedMismatchOnly] = useState<boolean>(false);
   const [selectedCategoryFilters, setSelectedCategoryFilters] = useState<ICategoryFilterCollection>({});
   const [columnSort, setColumnSort] = useState<ITableSort<keyof IPhotoQuantities>>(
     mode === PAGE_TYPES.MINIMUM
@@ -163,6 +165,7 @@ const AdminToDo = (props: IAdminToDo) => {
         current_count: updates.data.current_count,
         created_count: updates.data.created_count,
         needed_count: updates.data.needed_count,
+        keep_needed_min: updates.data.keep_needed_min,
         minimum_count: updates.data.minimum_count,
         is_needed_priority: updates.data.is_needed_priority
       }
@@ -183,16 +186,18 @@ const AdminToDo = (props: IAdminToDo) => {
       editedRecords.map(async (item) => {
         try {
           const photoRecord = photos?.find(photo => photo.id === item.id);
+          const tmpCurrent = item.changes?.['current_count'];
           const tmpCreated = item.changes?.['tmp_created_count'];
 
           await updateMutation.mutateAsync({
             id: item.id,
             data: {
               ...item.changes,
-              ...(tmpCreated !== undefined && photoRecord !== undefined
-                ? { 
+              ...(tmpCreated !== undefined && tmpCurrent !== undefined && photoRecord !== undefined
+                ? {
+                  current_count: tmpCurrent + tmpCreated, 
                   created_count: photoRecord.created_count + tmpCreated,
-                  is_needed_priority: tmpCreated === photoRecord.needed_count ? 0 : 1
+                  is_needed_priority: tmpCreated === photoRecord.needed_count ? 0 : photoRecord.is_needed_priority
                 }
                 : {})
             },
@@ -238,7 +243,7 @@ const AdminToDo = (props: IAdminToDo) => {
           ? remainingChanges
           : { ...remainingChanges, [property]: newValue };
 
-        if (Object.keys(updatedChanges).length === 0) {
+        if (Object.keys(updatedChanges).length === 0 || (Object.keys(updatedChanges).length === 1 && !!updatedChanges?.['current_count'])) {
           return prev.filter(record => record.id !== photo.id);
         }
 
@@ -248,8 +253,9 @@ const AdminToDo = (props: IAdminToDo) => {
         - (updatedChanges?.taken_count ?? photo.taken_count) 
         - (updatedChanges?.discard_count ?? photo.discard_count);
 
-        return prev.map(record =>
-          record.id === photo.id ? { ...record, changes: {...updatedChanges, current_count: inventory} } : record
+        return prev.map(record =>{
+          return (record.id === photo.id ? { ...record, changes: {...updatedChanges, current_count: inventory} } : record)
+        }
         );
       }
 
@@ -257,9 +263,19 @@ const AdminToDo = (props: IAdminToDo) => {
         return prev;
       }
 
+      const newChanges = {
+        [property]: newValue
+      };
+
+      const inventory = (newChanges?.created_count ?? photo.created_count) 
+        - (newChanges?.given_count ?? photo.given_count) 
+        - (newChanges?.hidden_count ?? photo.hidden_count) 
+        - (newChanges?.taken_count ?? photo.taken_count) 
+        - (newChanges?.discard_count ?? photo.discard_count);
+
       return [
         ...prev,
-        { id: photo.id, status: "pending", changes: { [property]: newValue } }
+        { id: photo.id, status: "pending", changes: { ...newChanges, current_count: inventory } }
       ];
     });
   };
@@ -319,13 +335,15 @@ const AdminToDo = (props: IAdminToDo) => {
       return ({
         ...photo,
         current_count: inventory,
-        tmp_created_count: 0
+        tmp_created_count: 0,
+        keep_needed_min: 0
       })
     }).filter(photo => { 
       return (!photo.is_retired
         && (isAdmin && inventoryThreshold ? photo.current_count <= inventoryThreshold.value : true)
         && (mode === PAGE_TYPES.TO_DO ? photo.needed_count !== 0 : true)
         && (!showPriorityOnly || (showPriorityOnly && photo.is_needed_priority))
+        && (!showNeedMismatchOnly || (showNeedMismatchOnly && (photo.current_count + photo.needed_count > photo.minimum_count)))
       )} 
       );
 
@@ -335,7 +353,7 @@ const AdminToDo = (props: IAdminToDo) => {
     return sortedIds
       .map(id => photoMap.get(id))
       .filter((photo): photo is IAdminFilterPhoto => photo !== undefined);
-  }, [filteredPhotos, sortedIds, inventoryThreshold, editedRecords, showPriorityOnly, isAdmin, mode]);
+  }, [filteredPhotos, sortedIds, inventoryThreshold, editedRecords, showPriorityOnly, showNeedMismatchOnly, isAdmin, mode]);
 
   const isEditing = useMemo(() => {
     return isEditingNeeded || isEditingMade || isEditingMinimum;
@@ -381,6 +399,11 @@ const AdminToDo = (props: IAdminToDo) => {
         {mode !== PAGE_TYPES.MINIMUM && (
           <Button onClick={() => setShowPriorityOnly(!showPriorityOnly)} additionalClass={!showPriorityOnly ? ["outline-muted"] : []} isDisabled={false}>
             Priority Only
+          </Button>
+        )}
+        {mode === PAGE_TYPES.NEEDED && (
+          <Button onClick={() => setShowNeedMismatchOnly(!showNeedMismatchOnly)} additionalClass={!showNeedMismatchOnly ? ["outline-muted"] : []} isDisabled={false}>
+            Mismatch Only
           </Button>
         )}
       </DashboardHeader>
@@ -529,7 +552,7 @@ const AdminToDo = (props: IAdminToDo) => {
                       variant={existingChanges?.['is_needed_priority'] !== undefined
                         ? "confirm"
                         : isPriority ? 'default-dark' : 'default'}
-                      isDisabled={!isEditing || !isAdmin || (isAdmin && !isEditingNeeded)}
+                      isDisabled={!isEditing || !isAdmin}
                     />
                   </span>
                   <div className={styles['inventory-details']}>
@@ -588,6 +611,16 @@ const AdminToDo = (props: IAdminToDo) => {
                     )}
                     {mode === PAGE_TYPES.MINIMUM && (
                       <div className={styles['inventory-count']}>
+                        {isEditingMinimum && existingChanges?.['minimum_count'] !== undefined && (
+                          <div className={styles.checkbox}>
+                            <InputCheckbox
+                              label={`Keep Needed (${photo.needed_count})`}
+                              isChecked={!!existingChanges?.['keep_needed_min']}
+                              setIsChecked={(value) => onUpdateRecord(photo, value === true ? 1 : 0, "keep_needed_min")}
+                              disabled={false}
+                            />
+                          </div>
+                        )}
                         <span>{windowBreakPoints.isMobile ? "Min." : "Minimum"}</span>
                         <CellQuantity
                           isEditing={isEditingMinimum}
@@ -601,6 +634,7 @@ const AdminToDo = (props: IAdminToDo) => {
                           originalQuantity={photo.minimum_count}
                           quantity={existingChanges?.['minimum_count'] !== undefined ? existingChanges['minimum_count'] : photo.minimum_count}
                           onQuantityChange={({value}) => onUpdateRecord(photo, value, "minimum_count")}
+                          onRevertQuantity={() => onUpdateRecord(photo, 0, "keep_needed_min")}
                           keepXButtonFormat={true}
                         />
                       </div>

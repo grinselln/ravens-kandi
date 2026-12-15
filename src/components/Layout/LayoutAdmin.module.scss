@@ -81,11 +81,11 @@
     flex-direction: column;
     height: 100%;
     padding: 0px;
+    min-height: 0;
 
     @include bp-lg {
       flex-direction: row;
       flex: 1;
-      min-height: 0;
     }
   }
 
